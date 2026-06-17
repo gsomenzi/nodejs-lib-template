@@ -1,0 +1,81 @@
+---
+description: Arquitetura hexagonal, camadas e clean code para libs Node.js
+globs: src/**
+alwaysApply: false
+---
+
+# Hexagonal Architecture & Clean Code
+
+Esta lib segue **Ports & Adapters** (mesmo padrão de `online-catalog-backend` e `@gsomenzi/nodejs-messaging`).
+
+## Camadas
+
+```
+src/domain/           # regras puras, ports (interfaces), entities — SEM framework
+src/application/      # orquestração técnica (opcional)
+src/infrastructure/   # adapters concretos + nestjs/
+src/shared/           # erros/types cross-cutting (opcional)
+src/index.ts          # única API pública
+```
+
+**Regra de dependência:** `infrastructure` → `application` → `domain`. Nunca o contrário.
+
+## Ports & Adapters
+
+- Port = interface no `domain/**/ports/`
+- Adapter = implementação em `infrastructure/adapters/`
+- Domain service / use case depende do **port**, não do adapter
+
+```typescript
+export interface EventPublisherPort {
+    publish(serializedEvent: string): Promise<void>;
+}
+```
+
+Em Nest (serviço ou lib): token string + `@Inject(TOKEN)`.
+
+## Entidades
+
+- Comportamento rico (`cart.addItem()`, não lógica espalhada)
+- `static create(...)` para invariantes na construção
+- **Sem** TypeORM/AWS/GraphQL no domain
+
+Persistência (serviços): entity pura + `*.entry.ts` ORM + `DB*Repository implements Port`.
+
+## Erros
+
+- Erros tipados com `code` (`SCREAMING_SNAKE_CASE`)
+- Extends `ApplicationError` ou hierarquia de domínio
+- **Nunca** `HttpException` no domain/lib core
+- Arquivo: `kebab-case.error.ts` — classe: `PascalCase` + `Error`
+
+## Nomenclatura
+
+- **Arquivos:** kebab-case + sufixo de papel (`.port.ts`, `.service.ts`, `.module.ts`, `.error.ts`, `.spec.ts`)
+- **Classes/interfaces:** PascalCase — ports `*Port` / `*Repository`; adapters `Sqs*`, `DB*Repository`
+- **Tokens DI:** `SCREAMING_SNAKE_CASE` (`CART_REPOSITORY`, `MESSAGING_SERVICE`)
+- **Funções:** camelCase — **Params:** `AddToCartParams`
+- **Pastas:** contexto singular (`messaging/`, `cart/`) + subpastas plurais (`entities/`, `ports/`)
+- Evitar: `utils/`, prefixo `I`, abreviações (`repo.ts`)
+
+Detalhes: seção **Nomenclatura** em [`architecture-and-clean-code.md`](../../docs/ai/architecture-and-clean-code.md)
+
+## Clean code
+
+- **SRP:** um use case / domain service por fluxo; entidade com regras; adapter só infra
+- **OCP:** estender via port + adapter, middleware, validator chain ou strategy — não editar core
+- **Coesão alta:** módulo/contexto focado; um propósito por arquivo — evitar `utils/` genérico
+- **Acoplamento baixo:** domain depende de ports (`import type`); SDK/ORM só em infrastructure
+- **Tipagem:** `strict`; sem `any`; `unknown` na fronteira; genéricos em payloads/handlers
+- **Smells:** evitar god class, anemic model, switch no domain, duplicate validation, `as`/`any`
+- Resolvers/controllers **finos** — só delegam
+- Exportar só via `src/index.ts`
+
+Detalhes: [`architecture-and-clean-code.md`](../../docs/ai/architecture-and-clean-code.md)
+
+## Referência completa
+
+[`docs/ai/architecture-and-clean-code.md`](../../docs/ai/architecture-and-clean-code.md)
+
+Padrão serviço: `online-catalog-backend/src/features/cart/`
+Padrão lib: `@gsomenzi/nodejs-messaging/src/domain/messaging/`

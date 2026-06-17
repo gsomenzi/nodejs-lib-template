@@ -1,9 +1,12 @@
 {
   "name": "nodejs-lib-template",
   "version": "0.1.0",
+  "description": "",
+  "author": "",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "sideEffects": false,
   "exports": {
     ".": {
       "import": {
@@ -17,8 +20,12 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "packageManager": "yarn@1.22.22",
   "license": "MIT",
   "repository": {
@@ -34,22 +41,49 @@
     "start": "node dist/index.js",
     "test": "jest",
     "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "check": "biome check --write .",
     "validate": "yarn typecheck && yarn lint && yarn test",
+    "check-version": "bash scripts/check-version-bump.sh",
+    "bump-version": "bash scripts/bump-version.sh",
+    "prepublishOnly": "yarn typecheck && yarn test && yarn build",
     "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,json}": [
+      "biome check --no-errors-on-unmatched --write"
+    ]
+  },
+  "peerDependencies": {
+    "@nestjs/common": ">=9.0.0",
+    "@nestjs/core": ">=9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@nestjs/common": {
+      "optional": true
+    },
+    "@nestjs/core": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",
     "@commitlint/cli": "^21.0.2",
     "@commitlint/config-conventional": "^21.0.2",
     "@commitlint/types": "^21.0.1",
+    "@nestjs/common": "^11.1.24",
+    "@nestjs/core": "^11.1.24",
+    "@nestjs/testing": "^11.1.24",
     "@types/jest": "^30.0.0",
     "@types/node": "^25.9.1",
     "husky": "^9.1.7",
     "jest": "^30.4.2",
+    "lint-staged": "^17.0.4",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "ts-jest": "^29.4.11",
     "tsup": "^8.5.1",
     "tsx": "^4.22.3",

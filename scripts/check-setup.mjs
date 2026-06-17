@@ -44,7 +44,9 @@ if (issues.length > 0) {
     console.error('');
     console.error('  ❌ O template ainda não foi configurado!');
     console.error('');
-    issues.forEach((issue) => console.error(`     • ${issue}`));
+    issues.forEach((issue) => {
+        console.error(`     • ${issue}`);
+    });
     console.error('');
     console.error('  Execute o setup antes de commitar:');
     console.error('');

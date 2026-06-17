@@ -1,0 +1,40 @@
+---
+description: Stack, comandos e convenções desta lib Node.js/NestJS
+alwaysApply: true
+---
+
+# Node.js Library Template
+
+Biblioteca TypeScript publicada no GitHub Packages, com build tsup (CJS + ESM).
+
+## Tooling
+
+- **yarn** (not npm)
+- **biome** — `yarn lint`, `yarn check` (never ESLint/Prettier)
+- Conventional commits (commitlint + husky)
+- Testes colocados: `src/**/*.spec.ts`
+- Nomenclatura: kebab-case + sufixos (`.port.ts`, `.service.ts`, `.error.ts`) — ver `docs/ai/architecture-and-clean-code.md`
+- Tipagem strict, sem `any`; evitar god class e anemic model — ver guia de arquitetura
+
+## Estrutura
+
+- `src/domain/` — lógica pura, ports, entities
+- `src/application/` — orquestração (opcional)
+- `src/infrastructure/nestjs/` — módulo NestJS opcional
+- `src/index.ts` — única API pública
+- Arquitetura: `docs/ai/architecture-and-clean-code.md`
+
+## Packages
+
+- NestJS peers opcionais: `@nestjs/common`, `@nestjs/core`
+- Registry scoped: `.npmrc.example` → `NODE_AUTH_TOKEN` para GitHub Packages
+
+## Comandos
+
+```bash
+yarn validate      # typecheck + lint + test
+yarn bump-version patch|minor|major
+yarn build
+```
+
+Setup humano: `docs/POST_CLONE.md`

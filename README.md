@@ -1,40 +1,47 @@
 # Node.js Library Template
 
-Template pronto para criação de bibliotecas Node.js com TypeScript, incluindo tooling moderno para lint, formatação, testes, build e publicação no GitHub Packages.
+Template pronto para criação de bibliotecas Node.js/NestJS com TypeScript, incluindo tooling moderno para lint, formatação, testes, build e publicação no GitHub Packages.
 
 ## Funcionalidades
 
 - **TypeScript** com build via [tsup](https://tsup.egoist.dev/) (output CJS + ESM + declarações de tipo)
 - **Biome.js** para lint e formatação de código
-- **Jest** para testes unitários
+- **Jest** para testes unitários (colocados em `src/**/*.spec.ts`)
+- **NestJS** — módulo de exemplo + peer dependencies opcionais
 - **Commitlint** com Conventional Commits
-- **Husky** com git hooks para validação automática
-- **GitHub Actions** com pipelines de CI e CD
+- **Husky** — lint-staged no commit, validação completa no push
+- **GitHub Actions** — CI + publish unificado
 - **Publicação** no GitHub Packages (npm registry)
 - **Scripts de versionamento** para bump semântico
+- **Contexto para IA** — `AGENTS.md`, `.cursor/rules/`, `docs/ai/`
 
 ## Estrutura do Projeto
 
 ```
+├── .cursor/rules/          # Regras para assistentes de IA
 ├── .github/workflows/
-│   ├── ci.yml              # Pipeline de integração contínua
-│   └── cd.yml.example      # Pipeline de deploy (renomear para ativar)
+│   └── ci.yml              # CI + publish no GitHub Packages
 ├── .husky/
-│   ├── pre-commit          # Executa validação antes do commit
-│   └── commit-msg          # Valida mensagem de commit
+│   ├── pre-commit          # lint-staged (Biome)
+│   ├── pre-push            # validate + check-version (main)
+│   └── commit-msg          # commitlint
+├── docs/
+│   ├── POST_CLONE.md       # Checklist pós-clone
+│   └── ai/                 # Convenções para IA
 ├── scripts/
 │   ├── bump-version.sh     # Bump de versão semântica
-│   └── check-version-bump.sh  # Verifica se houve bump (usado no CD)
+│   ├── check-setup.mjs     # Bloqueia commit sem setup
+│   └── check-version-bump.sh
 ├── src/
-│   └── index.ts            # Entry point da lib
-├── tests/
-│   └── index.spec.ts       # Testes unitários
-├── biome.json              # Configuração do Biome.js
-├── commitlint.config.ts    # Configuração do Commitlint
-├── jest.config.ts          # Configuração do Jest
-├── tsconfig.json           # Configuração do TypeScript
-├── tsconfig.test.json      # Configuração do TypeScript para testes
-├── tsup.config.ts          # Configuração do build (tsup)
+│   ├── domain/             # Lógica pura
+│   ├── infrastructure/     # Adapters (ex.: NestJS module)
+│   └── index.ts            # API pública
+├── AGENTS.md               # Convenções permanentes (IA)
+├── biome.json
+├── commitlint.config.ts
+├── jest.config.ts
+├── tsconfig.json
+├── tsup.config.ts
 └── package.json
 ```
 
@@ -53,30 +60,35 @@ Template pronto para criação de bibliotecas Node.js com TypeScript, incluindo 
 node scripts/setup.mjs
 ```
 
-O script vai pedir o nome da lib, descrição, URL do repositório e autor — com validação de formato — atualizar o `package.json` e se auto-remover.
+O script pede nome da lib, descrição, URL do repositório e autor — atualiza `package.json`, gera `.npmrc.example`, atualiza `LICENSE` e se auto-remove.
 
-4. Instale as dependências:
+4. Configure o registry e instale dependências:
 
 ```bash
+cp .npmrc.example .npmrc
+export NODE_AUTH_TOKEN=<github-pat>   # se instalar pacotes scoped
 yarn install
 ```
 
-5. Comece a desenvolver em `src/index.ts`
+5. Leia [`docs/POST_CLONE.md`](docs/POST_CLONE.md) e comece a desenvolver em `src/`
 
 ## Scripts Disponíveis
 
 | Script | Descrição |
 |--------|-----------|
-| `yarn dev` | Executa `src/index.ts` com tsx (hot reload) |
+| `yarn dev` | Executa `src/index.ts` com tsx |
 | `yarn build` | Gera o build de produção (CJS + ESM) |
 | `yarn start` | Executa o build compilado |
-| `yarn test` | Roda os testes |
-| `yarn test:watch` | Roda os testes em modo watch |
+| `yarn test` | Roda os testes unitários |
+| `yarn test:watch` | Testes em modo watch |
+| `yarn test:cov` | Testes com coverage |
 | `yarn typecheck` | Verifica tipos sem emitir arquivos |
 | `yarn lint` | Executa o linter (Biome) |
 | `yarn format` | Formata o código (Biome) |
 | `yarn check` | Lint + format com auto-fix (Biome) |
-| `yarn validate` | Typecheck + lint + testes (usado no pre-commit) |
+| `yarn validate` | Typecheck + lint + testes (pre-push) |
+| `yarn bump-version` | Bump semântico (`patch`, `minor`, `major`) |
+| `yarn check-version` | Verifica bump vs commit anterior |
 
 ## Biome.js
 
@@ -90,15 +102,7 @@ O template usa [Biome.js](https://biomejs.dev/) como linter e formatter unificad
 - **Semicolons:** sempre
 - **Trailing commas:** sempre
 - **Nomes de arquivo:** kebab-case obrigatório
-
-### Convenções de nomenclatura
-
-| Tipo | Formato |
-|------|---------|
-| Classes, Interfaces, Types, Enums | `PascalCase` |
-| Enum members | `CONSTANT_CASE` ou `PascalCase` |
-| Funções | `camelCase` ou `PascalCase` |
-| Variáveis | `camelCase`, `CONSTANT_CASE` ou `PascalCase` |
+- **Decorators NestJS:** habilitados (`unsafeParameterDecoratorsEnabled`)
 
 ### Regras destacadas
 
@@ -116,24 +120,23 @@ O template usa [Biome.js](https://biomejs.dev/) como linter e formatter unificad
 Mensagens de commit devem seguir o padrão [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-tipo(escopo): descrição
-
 feat: adiciona nova funcionalidade
 fix: corrige bug
 docs: atualiza documentação
 chore: tarefas de manutenção
-refactor: refatoração sem mudança de comportamento
-test: adiciona ou corrige testes
 ```
 
-O hook `commit-msg` do Husky valida automaticamente a mensagem antes de cada commit.
+O hook `commit-msg` do Husky valida automaticamente a mensagem.
 
 ## Git Hooks (Husky)
 
 | Hook | Ação |
 |------|------|
-| `pre-commit` | Executa `yarn validate` (typecheck + lint + testes) |
-| `commit-msg` | Valida a mensagem de commit com commitlint |
+| `pre-commit` | Verifica setup + `lint-staged` (Biome nos arquivos staged) |
+| `pre-push` | `yarn validate` + `check-version` ao push para `main` |
+| `commit-msg` | Valida mensagem com commitlint |
+
+Para pular a verificação de setup no repo do template: `SKIP_SETUP_CHECK=1 git commit ...`
 
 ## Build
 
@@ -141,86 +144,89 @@ O build é feito com [tsup](https://tsup.egoist.dev/) e gera:
 
 - `dist/index.js` — CommonJS
 - `dist/index.mjs` — ES Modules
-- `dist/index.d.ts` — Declarações de tipo (CJS)
-- `dist/index.d.mts` — Declarações de tipo (ESM)
+- `dist/index.d.ts` / `dist/index.d.mts` — Declarações de tipo
 - Source maps incluídos
 
-O `package.json` já está configurado com `exports` para suportar tanto `import` quanto `require`.
+O `package.json` está configurado com `exports`, `sideEffects: false` e `engines.node >= 22`.
+
+## Integração NestJS
+
+A lib inclui um módulo de exemplo em `src/infrastructure/nestjs/`. NestJS é peer dependency **opcional**:
+
+```typescript
+import { ExampleLibModule, sum } from '@org/minha-lib';
+
+@Module({
+  imports: [ExampleLibModule.forRoot({ isGlobal: true })],
+})
+export class AppModule {}
+```
+
+Remova o módulo NestJS e os peers se a lib não precisar de integração com Nest.
 
 ## CI/CD
 
-### CI (`.github/workflows/ci.yml`)
+### CI + Publish (`.github/workflows/ci.yml`)
 
-Executa automaticamente em push e pull requests na branch `main`:
+Em **pull requests** e push para `main`:
 
-1. Instala dependências (`yarn install --frozen-lockfile`)
-2. Lint (`yarn lint`)
-3. Typecheck (`yarn typecheck`)
-4. Testes (`yarn test`)
-5. Build (`yarn build`)
+1. Lint → Typecheck → Test → Build
 
-### CD (`.github/workflows/cd.yml.example`)
+Em **push para `main`** (após CI passar):
 
-Pipeline de publicação no GitHub Packages. Para ativar:
+1. Verifica bump de versão
+2. Build + publish no GitHub Packages
 
-1. Renomeie `cd.yml.example` para `cd.yml`
-2. Configure o secret `GH_PAT` no repositório (Personal Access Token com permissão `write:packages`)
+Configure o secret **`GH_PAT`** (token com `write:packages`).
 
-O pipeline:
-
-1. Verifica se houve bump de versão (`scripts/check-version-bump.sh`)
-2. Instala dependências
-3. Faz o build
-4. Publica no GitHub Packages
-
-> O CD só publica se a versão no `package.json` for diferente do commit anterior. Isso evita publicações duplicadas.
+> Só publica se a versão no `package.json` for diferente do commit anterior.
 
 ## Versionamento
 
-Use o script de bump para atualizar a versão antes de fazer merge na `main`:
-
 ```bash
-# Patch: 0.1.0 → 0.1.1
-bash scripts/bump-version.sh patch
-
-# Minor: 0.1.0 → 0.2.0
-bash scripts/bump-version.sh minor
-
-# Major: 0.1.0 → 1.0.0
-bash scripts/bump-version.sh major
+yarn bump-version patch   # 0.1.0 → 0.1.1
+yarn bump-version minor   # 0.1.0 → 0.2.0
+yarn bump-version major   # 0.1.0 → 1.0.0
 ```
 
-O script atualiza o `package.json` sem criar tags git, permitindo que você inclua o bump no mesmo commit da feature.
+Inclua o bump no mesmo commit da feature. O hook `pre-push` e o CI bloqueiam push para `main` sem bump.
+
+Atualize [`CHANGELOG.md`](CHANGELOG.md) em releases relevantes.
 
 ## Publicação no GitHub Packages
 
-### Configuração do repositório
-
-O `package.json` já está configurado para publicar no GitHub Packages:
-
-```json
-{
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
-  }
-}
-```
-
 ### Consumindo a lib
 
-Para instalar a lib em outro projeto, configure o registry do escopo no `.npmrc`:
+Configure o registry do escopo (gerado no setup em `.npmrc.example`):
 
 ```
 @seu-org:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GH_PAT}
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
-
-Depois instale normalmente:
 
 ```bash
 yarn add @seu-org/sua-lib
 ```
 
+### Testar localmente antes de publicar
+
+```bash
+yarn build
+yarn link
+# no app consumidor:
+yarn link @seu-org/sua-lib
+```
+
+## Documentação adicional
+
+| Documento | Conteúdo |
+|-----------|----------|
+| [`docs/POST_CLONE.md`](docs/POST_CLONE.md) | Checklist pós-clone |
+| [`AGENTS.md`](AGENTS.md) | Convenções para assistentes de IA |
+| [`docs/ai/lib-conventions.md`](docs/ai/lib-conventions.md) | Estrutura e API pública |
+| [`docs/ai/architecture-and-clean-code.md`](docs/ai/architecture-and-clean-code.md) | Hexagonal, SOLID, coesão, tipagem, code smells |
+| [`docs/ai/testing-conventions.md`](docs/ai/testing-conventions.md) | Testes e hooks |
+
 ## Licença
 
-MIT
+MIT — ver [`LICENSE`](LICENSE)

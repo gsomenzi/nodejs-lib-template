@@ -4,7 +4,8 @@
     "rootDir": ".",
     "outDir": null,
     "noEmit": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "experimentalDecorators": true
   },
-  "include": ["src", "tests"]
+  "include": ["src"]
 }

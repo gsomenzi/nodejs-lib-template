@@ -6,7 +6,7 @@
  *
  *   node scripts/setup.mjs
  *
- * Atualiza package.json, limpa arquivos de exemplo e se auto-remove.
+ * Atualiza package.json, gera .npmrc.example e se auto-remove.
  */
 
 import { createInterface } from 'node:readline/promises';
@@ -19,14 +19,12 @@ const ROOT = resolve(__dirname, '..');
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 function readJson(path) {
     return JSON.parse(readFileSync(path, 'utf8'));
 }
 
 function writeJson(path, data) {
-    writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+    writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
 }
 
 function success(msg) {
@@ -41,7 +39,10 @@ function info(msg) {
     console.log(`  ℹ️  ${msg}`);
 }
 
-// ─── Validações ─────────────────────────────────────────────────────────────
+function extractScope(packageName) {
+    const match = packageName.match(/^@([^/]+)\//);
+    return match ? `@${match[1]}` : null;
+}
 
 function validatePackageName(name) {
     if (!name || name.trim().length === 0) {
@@ -78,8 +79,6 @@ function validateNotEmpty(value, field) {
     return null;
 }
 
-// ─── Prompts com validação ──────────────────────────────────────────────────
-
 async function ask(question, validator) {
     const MAX_ATTEMPTS = 3;
     let attempts = 0;
@@ -104,7 +103,30 @@ async function askOptional(question, defaultValue = '') {
     return answer || defaultValue;
 }
 
-// ─── Main ───────────────────────────────────────────────────────────────────
+function writeNpmrcExample(scope) {
+    const npmrcPath = resolve(ROOT, '.npmrc.example');
+    const lines = ['//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}'];
+
+    if (scope) {
+        lines.unshift(`${scope}:registry=https://npm.pkg.github.com`);
+    }
+
+    writeFileSync(npmrcPath, `${lines.join('\n')}\n`);
+}
+
+function updateLicenseCopyright(author) {
+    const licensePath = resolve(ROOT, 'LICENSE');
+    if (!existsSync(licensePath)) return;
+
+    const nameMatch = author.match(/^([^<]+)/);
+    const copyrightName = nameMatch ? nameMatch[1].trim() : author.trim();
+    const content = readFileSync(licensePath, 'utf8').replace(
+        'Copyright (c) 2026 Template authors',
+        `Copyright (c) ${new Date().getFullYear()} ${copyrightName}`,
+    );
+
+    writeFileSync(licensePath, content);
+}
 
 async function main() {
     console.log('');
@@ -112,7 +134,6 @@ async function main() {
     console.log('  ────────────────────────────────────');
     console.log('');
 
-    // Verifica se já foi configurado
     const pkg = readJson(resolve(ROOT, 'package.json'));
     if (pkg.name !== 'nodejs-lib-template') {
         info('Este projeto já foi configurado (package.json name != "nodejs-lib-template").');
@@ -123,13 +144,11 @@ async function main() {
         }
     }
 
-    // Coleta dados
     const name = await ask('Nome da lib (ex: @minha-org/minha-lib): ', validatePackageName);
     const description = await askOptional('Descrição');
     const repoUrl = await ask('URL do repositório (ex: https://github.com/org/repo.git): ', validateRepoUrl);
     const author = await ask('Autor (ex: Nome <email>): ', (v) => validateNotEmpty(v, 'Autor'));
 
-    // Confirmação
     console.log('');
     console.log('  📋 Resumo:');
     console.log(`     Nome:        ${name}`);
@@ -144,7 +163,6 @@ async function main() {
         process.exit(0);
     }
 
-    // Atualiza package.json
     pkg.name = name;
     pkg.version = '0.1.0';
     pkg.description = description || '';
@@ -154,7 +172,13 @@ async function main() {
     writeJson(resolve(ROOT, 'package.json'), pkg);
     success('package.json atualizado.');
 
-    // Remove este script
+    const scope = extractScope(name);
+    writeNpmrcExample(scope);
+    success(scope ? `.npmrc.example gerado (${scope}).` : '.npmrc.example gerado.');
+
+    updateLicenseCopyright(author);
+    success('LICENSE atualizado.');
+
     const selfPath = resolve(__dirname, 'setup.mjs');
     if (existsSync(selfPath)) {
         unlinkSync(selfPath);
@@ -164,10 +188,11 @@ async function main() {
     console.log('');
     console.log('  🎉 Setup concluído! Próximos passos:');
     console.log('');
-    console.log('     1. yarn install');
-    console.log('     2. Renomeie .github/workflows/cd.yml.example → cd.yml');
-    console.log('     3. Configure o secret GH_PAT no repositório');
-    console.log('     4. Comece a desenvolver em src/index.ts');
+    console.log('     1. cp .npmrc.example .npmrc  (e export NODE_AUTH_TOKEN se necessário)');
+    console.log('     2. yarn install');
+    console.log('     3. Configure o secret GH_PAT no repositório GitHub');
+    console.log('     4. Leia docs/POST_CLONE.md');
+    console.log('     5. Comece a desenvolver em src/');
     console.log('');
 
     rl.close();

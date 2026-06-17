@@ -1,2 +1,2 @@
 node scripts/check-setup.mjs
-yarn validate
+npx lint-staged
